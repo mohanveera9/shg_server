@@ -45,7 +45,7 @@ const generateEMISchedule = (principal, rate, tenureMonths, startDate) => {
 // Validate Indian phone number
 const validateIndianPhone = (phone) => {
   const cleaned = phone.replace(/[^0-9]/g, '');
-  return cleaned.length === 10 || (cleaned.length === 13 && cleaned.startsWith('91'));
+  return cleaned.length === 10 || (cleaned.length === 12 && cleaned.startsWith('91'));
 };
 
 module.exports = {
