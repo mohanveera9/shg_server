@@ -4,32 +4,37 @@ const loanRepaymentSchema = new mongoose.Schema({
   loanId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Loan',
-    required: true,
-    index: true,
+    required: true
   },
   amount: {
     type: Number,
     required: true,
-    min: 0,
+    min: 0
   },
   paymentDate: {
     type: Date,
     required: true,
-    default: Date.now,
+    default: Date.now
   },
   paymentMethod: {
     type: String,
-    enum: ['DUMMY_UPI', 'CASH', 'BANK_TRANSFER'],
+    required: true
   },
   paymentReference: {
     type: String,
-    trim: true,
+    default: ''
+  },
+  createdBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
   },
   createdAt: {
     type: Date,
-    default: Date.now,
-  },
+    default: Date.now
+  }
 });
 
-module.exports = mongoose.model('LoanRepayment', loanRepaymentSchema);
+loanRepaymentSchema.index({ loanId: 1 });
 
+module.exports = mongoose.model('LoanRepayment', loanRepaymentSchema);

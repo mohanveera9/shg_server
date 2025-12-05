@@ -4,83 +4,94 @@ const loanSchema = new mongoose.Schema({
   groupId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Group',
-    required: true,
-    index: true,
+    required: true
   },
   memberId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true,
+    required: true
   },
   requestedAmount: {
     type: Number,
     required: true,
-    min: 0,
+    min: 0
   },
   approvedAmount: {
     type: Number,
-    min: 0,
+    default: 0
   },
   purpose: {
     type: String,
-    trim: true,
+    required: true
   },
   tenureMonths: {
     type: Number,
-    min: 1,
+    required: true,
+    min: 1
   },
   interestRate: {
     type: Number,
-    min: 0,
-    max: 100,
+    default: 0
   },
   emiAmount: {
     type: Number,
-    min: 0,
+    default: 0
   },
   status: {
     type: String,
     enum: ['REQUESTED', 'APPROVED', 'DISBURSED', 'CLOSED', 'REJECTED'],
-    default: 'REQUESTED',
+    default: 'REQUESTED'
   },
   disbursalDate: {
-    type: Date,
+    type: Date
   },
   documents: [{
-    type: String,
+    type: String
   }],
   schedule: [{
-    dueDate: {
-      type: Date,
-      required: true,
-    },
-    amount: {
-      type: Number,
-      required: true,
-    },
+    dueDate: Date,
+    amount: Number,
     paid: {
       type: Boolean,
-      default: false,
+      default: false
     },
-    paidDate: {
-      type: Date,
-    },
+    paidDate: Date,
+    paidAmount: Number
   }],
   totalPaid: {
     type: Number,
-    default: 0,
+    default: 0
   },
   remainingBalance: {
     type: Number,
+    default: 0
+  },
+  approvedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  disbursedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  paymentMethod: {
+    type: String,
+    default: ''
+  },
+  paymentReference: {
+    type: String,
+    default: ''
+  },
+  rejectionReason: {
+    type: String,
+    default: ''
   },
   createdAt: {
     type: Date,
-    default: Date.now,
-  },
+    default: Date.now
+  }
 });
 
-loanSchema.index({ groupId: 1, status: 1 });
-loanSchema.index({ memberId: 1 });
+loanSchema.index({ groupId: 1, memberId: 1, status: 1 });
 
 module.exports = mongoose.model('Loan', loanSchema);
-

@@ -1,58 +1,63 @@
+require('dotenv').config();
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
-const dotenv = require('dotenv');
-const bodyParser = require('body-parser');
-const path = require('path');
+const connectDB = require('./config/db');
 
-// Load environment variables
-dotenv.config();
+const authRoutes = require('./routes/auth');
+const groupRoutes = require('./routes/groups');
+const dashboardRoutes = require('./routes/dashboard');
+const transactionRoutes = require('./routes/transactions');
+const savingsRoutes = require('./routes/savings');
+const loanRoutes = require('./routes/loans');
+const productRoutes = require('./routes/products');
+const orderRoutes = require('./routes/orders');
+const reportRoutes = require('./routes/reports');
+const userRoutes = require('./routes/users');
+const uploadRoutes = require('./routes/upload');
 
 const app = express();
 
-// Middleware
+connectDB();
+
 app.use(cors());
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Database connection
-mongoose.connect(process.env.MONGODB_URI || 'mongodb+srv://MK:manoj38519@cluster0.e07cj.mongodb.net/shg', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
-.then(() => console.log('MongoDB connected successfully'))
-.catch(err => console.error('MongoDB connection error:', err));
+app.use('/uploads', express.static('uploads'));
 
-// Routes
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/groups', require('./routes/groups'));
-app.use('/api/transactions', require('./routes/transactions'));
-app.use('/api/savings', require('./routes/savings'));
-app.use('/api/loans', require('./routes/loans'));
-app.use('/api/products', require('./routes/products'));
-app.use('/api/orders', require('./routes/orders'));
-app.use('/api/reports', require('./routes/reports'));
-app.use('/api/users', require('./routes/users'));
-app.use('/api/dashboard', require('./routes/dashboard'));
+app.use('/api/auth', authRoutes);
+app.use('/api/groups', groupRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/transactions', transactionRoutes);
+app.use('/api/savings', savingsRoutes);
+app.use('/api/loans', loanRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/upload', uploadRoutes);
 
-// Health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'OK', message: 'SHG API is running' });
+app.get('/', (req, res) => {
+  res.json({ 
+    success: true, 
+    message: 'SHG Management API Server',
+    version: '1.0.0'
+  });
 });
 
-// Error handling middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || 'Internal server error',
-    error: process.env.NODE_ENV === 'development' ? err.stack : {}
+  res.status(500).json({ 
+    success: false, 
+    message: 'Something went wrong!', 
+    error: err.message 
   });
 });
 
 const PORT = process.env.PORT || 3000;
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
 
+module.exports = app;

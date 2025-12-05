@@ -1,38 +1,38 @@
 const mongoose = require('mongoose');
-const bcrypt = require('bcrypt');
 
 const userSchema = new mongoose.Schema({
   phone: {
     type: String,
     required: true,
     unique: true,
-    trim: true,
+    trim: true
   },
   name: {
     type: String,
-    trim: true,
+    default: ''
   },
   role: {
     type: String,
     enum: ['MEMBER', 'TREASURER', 'PRESIDENT', 'FIELD_OFFICER', 'ADMIN'],
-    default: 'MEMBER',
+    default: 'MEMBER'
   },
   groups: [{
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Group',
+    ref: 'Group'
   }],
   language: {
     type: String,
-    default: 'te',
+    enum: ['te', 'en'],
+    default: 'te'
   },
   profilePhotoUrl: {
     type: String,
+    default: ''
   },
   createdAt: {
     type: Date,
-    default: Date.now,
-  },
+    default: Date.now
+  }
 });
 
 module.exports = mongoose.model('User', userSchema);
-

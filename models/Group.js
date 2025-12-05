@@ -4,74 +4,73 @@ const groupSchema = new mongoose.Schema({
   name: {
     type: String,
     required: true,
-    trim: true,
+    trim: true
   },
   groupCode: {
     type: String,
     required: true,
     unique: true,
-    uppercase: true,
+    length: 8
   },
   village: {
     type: String,
-    trim: true,
+    default: ''
   },
   block: {
     type: String,
-    trim: true,
+    default: ''
   },
   district: {
     type: String,
-    trim: true,
+    default: ''
   },
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true,
+    required: true
   },
   members: [{
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: true
     },
     role: {
       type: String,
       enum: ['MEMBER', 'TREASURER', 'PRESIDENT'],
-      default: 'MEMBER',
+      default: 'MEMBER'
     },
     joinedAt: {
       type: Date,
-      default: Date.now,
+      default: Date.now
     },
     status: {
       type: String,
-      enum: ['ACTIVE', 'PENDING'],
-      default: 'ACTIVE',
-    },
+      enum: ['ACTIVE', 'PENDING', 'INACTIVE'],
+      default: 'ACTIVE'
+    }
   }],
   researchConsent: {
     type: Boolean,
-    default: false,
+    default: false
+  },
+  cashInHand: {
+    type: Number,
+    default: 0
+  },
+  totalSavings: {
+    type: Number,
+    default: 0
   },
   memberSavingsBalance: {
     type: Map,
     of: Number,
-    default: {},
-  },
-  groupTotalSavings: {
-    type: Number,
-    default: 0,
-  },
-  cashInHand: {
-    type: Number,
-    default: 0,
+    default: {}
   },
   createdAt: {
     type: Date,
-    default: Date.now,
-  },
+    default: Date.now
+  }
 });
 
 module.exports = mongoose.model('Group', groupSchema);
-

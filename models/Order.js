@@ -4,49 +4,56 @@ const orderSchema = new mongoose.Schema({
   groupId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Group',
-    required: true,
-    index: true,
+    required: true
   },
   productId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Product',
-    required: true,
+    required: true
   },
   quantity: {
     type: Number,
     required: true,
-    min: 1,
+    min: 1
   },
   buyerContact: {
     type: String,
-    trim: true,
+    default: ''
+  },
+  buyerName: {
+    type: String,
+    default: ''
   },
   status: {
     type: String,
     enum: ['PENDING', 'ACCEPTED', 'PACKED', 'DISPATCHED', 'DELIVERED', 'CANCELLED'],
-    default: 'PENDING',
+    default: 'PENDING'
   },
   paymentStatus: {
     type: String,
     enum: ['PENDING', 'PAID'],
-    default: 'PENDING',
+    default: 'PENDING'
   },
   paymentMethod: {
     type: String,
-    enum: ['DUMMY_UPI', 'CASH_ON_DELIVERY'],
+    enum: ['DUMMY_UPI', 'CASH_ON_DELIVERY', 'CASH'],
+    default: 'DUMMY_UPI'
   },
-  paymentReference: {
-    type: String,
-    trim: true,
+  totalAmount: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  createdBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
   },
   createdAt: {
     type: Date,
-    default: Date.now,
-  },
+    default: Date.now
+  }
 });
 
 orderSchema.index({ groupId: 1, status: 1 });
-orderSchema.index({ groupId: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Order', orderSchema);
-

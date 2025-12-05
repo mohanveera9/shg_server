@@ -4,44 +4,47 @@ const productSchema = new mongoose.Schema({
   groupId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Group',
-    required: true,
-    index: true,
+    required: true
   },
   title: {
     type: String,
     required: true,
-    trim: true,
+    trim: true
   },
   description: {
     type: String,
-    trim: true,
+    default: ''
   },
   price: {
     type: Number,
     required: true,
-    min: 0,
+    min: 0
   },
   stock: {
     type: Number,
     required: true,
     min: 0,
+    default: 0
   },
   photoUrl: {
     type: String,
-    required: true,
+    required: true
   },
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true,
+    required: true
+  },
+  isActive: {
+    type: Boolean,
+    default: true
   },
   createdAt: {
     type: Date,
-    default: Date.now,
-  },
+    default: Date.now
+  }
 });
 
-productSchema.index({ groupId: 1, createdAt: -1 });
+productSchema.index({ groupId: 1, isActive: 1 });
 
 module.exports = mongoose.model('Product', productSchema);
-
