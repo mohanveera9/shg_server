@@ -4,50 +4,55 @@ const transactionSchema = new mongoose.Schema({
   groupId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Group',
-    required: true
+    required: true,
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true,
   },
   type: {
     type: String,
     enum: ['INCOME', 'EXPENSE', 'SAVINGS', 'LOAN_REPAYMENT', 'LOAN_DISBURSAL'],
-    required: true
+    required: true,
   },
   amount: {
     type: Number,
     required: true,
-    min: 0
-  },
-  date: {
-    type: Date,
-    required: true,
-    default: Date.now
   },
   category: {
     type: String,
-    default: 'General'
+    default: '',
   },
-  memberId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  },
-  notes: {
+  description: {
     type: String,
-    default: ''
+    default: '',
+  },
+  memberName: {
+    type: String,
+    default: '',
+  },
+  date: {
+    type: Date,
+    default: Date.now,
   },
   receiptUrl: {
     type: String,
-    default: ''
+    default: null,
   },
-  createdBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
+  status: {
+    type: String,
+    enum: ['PENDING', 'COMPLETED', 'REJECTED'],
+    default: 'COMPLETED',
   },
   createdAt: {
     type: Date,
-    default: Date.now
-  }
+    default: Date.now,
+  },
+  updatedAt: {
+    type: Date,
+    default: Date.now,
+  },
 });
-
-transactionSchema.index({ groupId: 1, date: -1 });
 
 module.exports = mongoose.model('Transaction', transactionSchema);

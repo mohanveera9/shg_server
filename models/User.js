@@ -1,38 +1,77 @@
 const mongoose = require('mongoose');
+const bcrypt = require('bcrypt');
 
 const userSchema = new mongoose.Schema({
   phone: {
     type: String,
     required: true,
     unique: true,
-    trim: true
+    trim: true,
   },
   name: {
     type: String,
-    default: ''
+    default: '',
+  },
+  email: {
+    type: String,
+    default: '',
+  },
+  profilePhoto: {
+    type: String,
+    default: null,
+  },
+  password: {
+    type: String,
+    default: null,
   },
   role: {
     type: String,
     enum: ['MEMBER', 'TREASURER', 'PRESIDENT', 'FIELD_OFFICER', 'ADMIN'],
-    default: 'MEMBER'
+    default: 'MEMBER',
   },
   groups: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Group'
+    groupId: mongoose.Schema.Types.ObjectId,
+    role: {
+      type: String,
+      enum: ['MEMBER', 'TREASURER', 'PRESIDENT'],
+      default: 'MEMBER',
+    },
+    joinedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    status: {
+      type: String,
+      enum: ['ACTIVE', 'INACTIVE', 'REMOVED'],
+      default: 'ACTIVE',
+    },
   }],
-  language: {
-    type: String,
-    enum: ['te', 'en'],
-    default: 'te'
-  },
-  profilePhotoUrl: {
-    type: String,
-    default: ''
-  },
   createdAt: {
     type: Date,
-    default: Date.now
+    default: Date.now,
+  },
+  updatedAt: {
+    type: Date,
+    default: Date.now,
+  },
+  researchConsent: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+userSchema.pre('save', async function (next) {
+  if (!this.isModified('password')) return next();
+  try {
+    this.password = await bcrypt.hash(this.password, 10);
+    next();
+  } catch (error) {
+    next(error);
   }
 });
+
+userSchema.methods.comparePassword = async function (password) {
+  return await bcrypt.compare(password, this.password);
+};
 
 module.exports = mongoose.model('User', userSchema);

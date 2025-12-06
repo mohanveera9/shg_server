@@ -1,71 +1,72 @@
-const Group = require('../models/Group');
 const Transaction = require('../models/Transaction');
 const Loan = require('../models/Loan');
-const Product = require('../models/Product');
-const Order = require('../models/Order');
+const Group = require('../models/Group');
 
-const getDashboard = async (req, res) => {
+const getDashboardData = async (req, res) => {
   try {
     const { groupId } = req.params;
-    const userId = req.user._id;
-    
+
     const group = await Group.findById(groupId);
-    
     if (!group) {
-      return res.status(404).json({ success: false, message: 'Group not found' });
+      return res.status(404).json({
+        success: false,
+        message: 'Group not found',
+      });
     }
-    
-    const member = group.members.find(m => m.userId.toString() === userId.toString());
-    const userRole = member ? member.role : 'MEMBER';
-    
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    const todayTransactions = await Transaction.countDocuments({
+
+    const incomeTransactions = await Transaction.find({
       groupId,
-      date: { $gte: today }
-    });
-    
+      type: 'INCOME',
+    }).select('amount');
+
+    const expenseTransactions = await Transaction.find({
+      groupId,
+      type: 'EXPENSE',
+    }).select('amount');
+
+    const savingsTransactions = await Transaction.find({
+      groupId,
+      type: 'SAVINGS',
+    }).select('amount');
+
+    const totalIncome = incomeTransactions.reduce((sum, t) => sum + t.amount, 0);
+    const totalExpense = expenseTransactions.reduce((sum, t) => sum + t.amount, 0);
+    const groupSavings = savingsTransactions.reduce((sum, t) => sum + t.amount, 0);
+
     const dueLoans = await Loan.countDocuments({
       groupId,
-      status: 'DISBURSED',
-      'schedule.paid': false,
-      'schedule.dueDate': { $lte: new Date() }
+      status: { $in: ['APPROVED', 'DISBURSED'] },
     });
-    
-    const products = await Product.find({ groupId, isActive: true })
-      .sort({ createdAt: -1 })
-      .limit(1);
-    
-    const topProduct = products.length > 0 ? {
-      name: products[0].title,
-      sales: 0
-    } : null;
-    
-    if (topProduct) {
-      const orderCount = await Order.countDocuments({
-        groupId,
-        productId: products[0]._id,
-        status: { $ne: 'CANCELLED' }
-      });
-      topProduct.sales = orderCount;
-    }
-    
-    res.status(200).json({
+
+    const todayTransactions = await Transaction.countDocuments({
+      groupId,
+      date: {
+        $gte: new Date(new Date().setHours(0, 0, 0, 0)),
+        $lt: new Date(new Date().setHours(23, 59, 59, 999)),
+      },
+    });
+
+    res.json({
       success: true,
-      groupName: group.name,
-      todayTasks: todayTransactions + dueLoans,
-      cashInHand: group.cashInHand || 0,
-      groupSavings: group.totalSavings || 0,
-      dueLoans,
-      topProduct,
-      userRole
+      data: {
+        cashInHand: group.cashInHand,
+        groupSavings,
+        totalIncome,
+        totalExpense,
+        dueLoans,
+        todayTasks: todayTransactions,
+        totalMembers: group.totalMembers,
+      },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching dashboard', error: error.message });
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching dashboard data',
+      error: error.message,
+    });
   }
 };
 
 module.exports = {
-  getDashboard
+  getDashboardData,
 };

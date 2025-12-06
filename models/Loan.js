@@ -1,97 +1,86 @@
 const mongoose = require('mongoose');
 
+const loanRepaymentSchema = new mongoose.Schema({
+  emiNumber: Number,
+  amount: Number,
+  dueDate: Date,
+  paidDate: Date,
+  status: {
+    type: String,
+    enum: ['PENDING', 'PAID', 'OVERDUE'],
+    default: 'PENDING',
+  },
+});
+
 const loanSchema = new mongoose.Schema({
   groupId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Group',
-    required: true
+    required: true,
   },
-  memberId: {
+  borrowerId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: true,
   },
   requestedAmount: {
     type: Number,
     required: true,
-    min: 0
   },
   approvedAmount: {
     type: Number,
-    default: 0
+    default: 0,
   },
-  purpose: {
-    type: String,
-    required: true
-  },
-  tenureMonths: {
+  disbursedAmount: {
     type: Number,
-    required: true,
-    min: 1
+    default: 0,
   },
   interestRate: {
     type: Number,
-    default: 0
+    default: 0,
+  },
+  tenure: {
+    type: Number,
+    default: 0,
   },
   emiAmount: {
     type: Number,
-    default: 0
+    default: 0,
+  },
+  purpose: {
+    type: String,
+    default: '',
   },
   status: {
     type: String,
-    enum: ['REQUESTED', 'APPROVED', 'DISBURSED', 'CLOSED', 'REJECTED'],
-    default: 'REQUESTED'
+    enum: ['REQUESTED', 'APPROVED', 'DISBURSED', 'COMPLETED', 'REJECTED'],
+    default: 'REQUESTED',
   },
-  disbursalDate: {
-    type: Date
-  },
-  documents: [{
-    type: String
-  }],
-  schedule: [{
-    dueDate: Date,
-    amount: Number,
-    paid: {
-      type: Boolean,
-      default: false
-    },
-    paidDate: Date,
-    paidAmount: Number
-  }],
-  totalPaid: {
-    type: Number,
-    default: 0
-  },
-  remainingBalance: {
-    type: Number,
-    default: 0
+  repayments: [loanRepaymentSchema],
+  documentUrl: {
+    type: String,
+    default: null,
   },
   approvedBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
+    ref: 'User',
+    default: null,
   },
   disbursedBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
+    ref: 'User',
+    default: null,
   },
-  paymentMethod: {
-    type: String,
-    default: ''
-  },
-  paymentReference: {
-    type: String,
-    default: ''
-  },
-  rejectionReason: {
-    type: String,
-    default: ''
-  },
+  approvalDate: Date,
+  disbursalDate: Date,
   createdAt: {
     type: Date,
-    default: Date.now
-  }
+    default: Date.now,
+  },
+  updatedAt: {
+    type: Date,
+    default: Date.now,
+  },
 });
-
-loanSchema.index({ groupId: 1, memberId: 1, status: 1 });
 
 module.exports = mongoose.model('Loan', loanSchema);

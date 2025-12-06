@@ -1,62 +1,70 @@
 const { customAlphabet } = require('nanoid');
+const QRCode = require('qrcode');
+
+const generateOTP = () => {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+};
 
 const generateGroupCode = () => {
   const nanoid = customAlphabet('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', 8);
   return nanoid();
 };
 
-const generateOTP = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+const generateGroupId = () => {
+  const nanoid = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 12);
+  return `grp_${nanoid()}`;
 };
 
-const calculateEMI = (principal, ratePercent, tenureMonths) => {
-  if (ratePercent === 0) {
-    return principal / tenureMonths;
+const generateQRCode = async (data) => {
+  try {
+    const qrData = JSON.stringify(data);
+    const qrCode = await QRCode.toDataURL(qrData);
+    return qrCode;
+  } catch (error) {
+    console.error('Error generating QR code:', error);
+    return null;
   }
-  const monthlyRate = ratePercent / (12 * 100);
-  const emi = principal * monthlyRate * Math.pow(1 + monthlyRate, tenureMonths) / 
-              (Math.pow(1 + monthlyRate, tenureMonths) - 1);
-  return Math.round(emi * 100) / 100;
 };
 
-const generateLoanSchedule = (principal, emiAmount, tenureMonths, disbursalDate) => {
+const calculateEMI = (principal, ratePerAnnum, tenureInMonths) => {
+  const monthlyRate = ratePerAnnum / 12 / 100;
+  if (monthlyRate === 0) {
+    return Math.round(principal / tenureInMonths);
+  }
+  const emi =
+    (principal * monthlyRate * Math.pow(1 + monthlyRate, tenureInMonths)) /
+    (Math.pow(1 + monthlyRate, tenureInMonths) - 1);
+  return Math.round(emi);
+};
+
+const generateEMISchedule = (amount, emiAmount, tenure) => {
   const schedule = [];
-  const startDate = new Date(disbursalDate);
-  
-  for (let i = 1; i <= tenureMonths; i++) {
+  let remainingAmount = amount;
+  const startDate = new Date();
+
+  for (let i = 1; i <= tenure; i++) {
     const dueDate = new Date(startDate);
     dueDate.setMonth(dueDate.getMonth() + i);
-    
+
+    const emiForThisMonth = Math.min(emiAmount, remainingAmount);
+    remainingAmount -= emiForThisMonth;
+
     schedule.push({
+      emiNumber: i,
+      amount: emiForThisMonth,
       dueDate,
-      amount: emiAmount,
-      paid: false
+      status: 'PENDING',
     });
   }
-  
+
   return schedule;
 };
 
-const validatePhoneNumber = (phone) => {
-  const phoneRegex = /^(\+91)?[6-9]\d{9}$/;
-  return phoneRegex.test(phone);
-};
-
-const normalizePhoneNumber = (phone) => {
-  phone = phone.replace(/\s/g, '');
-  if (phone.startsWith('+91')) {
-    return phone;
-  } else if (phone.length === 10) {
-    return '+91' + phone;
-  }
-  return phone;
-};
-
 module.exports = {
-  generateGroupCode,
   generateOTP,
+  generateGroupCode,
+  generateGroupId,
+  generateQRCode,
   calculateEMI,
-  generateLoanSchedule,
-  validatePhoneNumber,
-  normalizePhoneNumber
+  generateEMISchedule,
 };

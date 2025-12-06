@@ -1,77 +1,65 @@
 const Group = require('../models/Group');
 const User = require('../models/User');
-const { generateGroupCode } = require('../utils/helpers');
+const { generateGroupCode, generateGroupId, generateQRCode } = require('../utils/helpers');
 
 const createGroup = async (req, res) => {
   try {
     const { name, village, block, district, foundingMembers, researchConsent } = req.body;
-    const userId = req.user._id;
-    
+    const userId = req.userId;
+
     if (!name) {
-      return res.status(400).json({ success: false, message: 'Group name is required' });
+      return res.status(400).json({
+        success: false,
+        message: 'Group name is required',
+      });
     }
-    
-    let groupCode;
-    let isUnique = false;
-    
-    while (!isUnique) {
-      groupCode = generateGroupCode();
-      const existing = await Group.findOne({ groupCode });
-      if (!existing) isUnique = true;
-    }
-    
-    const members = [{
-      userId: userId,
-      role: 'PRESIDENT',
-      joinedAt: new Date(),
-      status: 'ACTIVE'
-    }];
-    
-    if (foundingMembers && Array.isArray(foundingMembers)) {
-      for (const phone of foundingMembers) {
-        if (phone !== req.user.phone) {
-          let member = await User.findOne({ phone });
-          if (!member) {
-            member = await User.create({ phone });
-          }
-          members.push({
-            userId: member._id,
-            role: 'MEMBER',
-            joinedAt: new Date(),
-            status: 'ACTIVE'
-          });
-        }
-      }
-    }
-    
-    const group = await Group.create({
+
+    const groupCode = generateGroupCode();
+    const groupId = generateGroupId();
+
+    const group = new Group({
       name,
       groupCode,
+      groupId,
       village: village || '',
       block: block || '',
       district: district || '',
       createdBy: userId,
-      members,
-      researchConsent: researchConsent || false
+      researchConsent: researchConsent || false,
+      members: [{
+        userId,
+        role: 'PRESIDENT',
+        status: 'ACTIVE',
+      }],
+      totalMembers: 1,
     });
-    
-    await User.findByIdAndUpdate(userId, { 
-      $addToSet: { groups: group._id } 
-    });
-    
-    for (const member of members) {
-      if (member.userId.toString() !== userId.toString()) {
-        await User.findByIdAndUpdate(member.userId, { 
-          $addToSet: { groups: group._id } 
-        });
-      }
-    }
-    
-    const qrData = JSON.stringify({
+
+    await group.save();
+
+    const qrData = {
       groupCode: group.groupCode,
-      groupName: group.name
-    });
-    
+      groupId: group.groupId,
+      groupName: group.name,
+    };
+
+    const qrCode = await generateQRCode(qrData);
+    group.qrCode = qrCode;
+    await group.save();
+
+    await User.findByIdAndUpdate(
+      userId,
+      {
+        $push: {
+          groups: {
+            groupId: group._id,
+            role: 'PRESIDENT',
+            status: 'ACTIVE',
+          },
+        },
+      },
+      { new: true }
+    );
+
     res.status(201).json({
       success: true,
       message: 'Group created successfully',
@@ -79,122 +67,203 @@ const createGroup = async (req, res) => {
         id: group._id,
         name: group.name,
         groupCode: group.groupCode,
-        qrData,
-        creatorRole: 'PRESIDENT',
+        groupId: group.groupId,
+        qrCode: group.qrCode,
         village: group.village,
         block: group.block,
         district: group.district,
-        members: group.members
-      }
+        createdBy: group.createdBy,
+        members: group.members,
+        totalMembers: group.totalMembers,
+        researchConsent: group.researchConsent,
+        cashInHand: group.cashInHand,
+        totalSavings: group.totalSavings,
+      },
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error creating group', error: error.message });
+    res.status(500).json({
+      success: false,
+      message: 'Error creating group',
+      error: error.message,
+    });
   }
 };
 
 const joinGroup = async (req, res) => {
   try {
     const { groupCode } = req.body;
-    const userId = req.user._id;
-    
+    const userId = req.userId;
+
     if (!groupCode) {
-      return res.status(400).json({ success: false, message: 'Group code is required' });
+      return res.status(400).json({
+        success: false,
+        message: 'Group code is required',
+      });
     }
-    
-    const group = await Group.findOne({ groupCode });
-    
+
+    const group = await Group.findOne({ groupCode: groupCode.toUpperCase() });
+
     if (!group) {
-      return res.status(404).json({ success: false, message: 'Group not found' });
+      return res.status(404).json({
+        success: false,
+        message: 'Group not found',
+      });
     }
-    
-    const existingMember = group.members.find(m => m.userId.toString() === userId.toString());
-    
-    if (existingMember) {
-      return res.status(400).json({ success: false, message: 'Already a member of this group' });
+
+    const memberExists = group.members.some(m => m.userId.toString() === userId);
+    if (memberExists) {
+      return res.status(400).json({
+        success: false,
+        message: 'You are already a member of this group',
+      });
     }
-    
+
     group.members.push({
-      userId: userId,
+      userId,
       role: 'MEMBER',
-      joinedAt: new Date(),
-      status: 'ACTIVE'
+      status: 'ACTIVE',
     });
-    
+    group.totalMembers += 1;
     await group.save();
-    
-    await User.findByIdAndUpdate(userId, { 
-      $addToSet: { groups: group._id } 
-    });
-    
-    res.status(200).json({
+
+    await User.findByIdAndUpdate(
+      userId,
+      {
+        $push: {
+          groups: {
+            groupId: group._id,
+            role: 'MEMBER',
+            status: 'ACTIVE',
+          },
+        },
+      },
+      { new: true }
+    );
+
+    res.json({
       success: true,
       message: 'Joined group successfully',
       group: {
         id: group._id,
         name: group.name,
+        groupCode: group.groupCode,
+        groupId: group.groupId,
+        qrCode: group.qrCode,
         village: group.village,
         block: group.block,
-        district: group.district
+        district: group.district,
+        createdBy: group.createdBy,
+        members: group.members,
+        totalMembers: group.totalMembers,
+        researchConsent: group.researchConsent,
+        cashInHand: group.cashInHand,
+        totalSavings: group.totalSavings,
       },
-      membership: {
-        role: 'MEMBER',
-        status: 'ACTIVE'
-      }
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error joining group', error: error.message });
-  }
-};
-
-const getGroup = async (req, res) => {
-  try {
-    const { groupId } = req.params;
-    
-    const group = await Group.findById(groupId)
-      .populate('members.userId', 'name phone')
-      .populate('createdBy', 'name phone');
-    
-    if (!group) {
-      return res.status(404).json({ success: false, message: 'Group not found' });
-    }
-    
-    res.status(200).json({
-      success: true,
-      group
+    res.status(500).json({
+      success: false,
+      message: 'Error joining group',
+      error: error.message,
     });
-  } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching group', error: error.message });
   }
 };
 
 const getUserGroups = async (req, res) => {
   try {
-    const userId = req.user._id;
-    
-    const groups = await Group.find({ 'members.userId': userId })
-      .select('name groupCode village block district members')
-      .lean();
-    
+    const userId = req.userId;
+
+    const user = await User.findById(userId).populate('groups.groupId');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    const groupIds = user.groups.map(g => g.groupId._id);
+
+    const groups = await Group.find({ _id: { $in: groupIds } });
+
     const groupsWithRole = groups.map(group => {
-      const member = group.members.find(m => m.userId.toString() === userId.toString());
+      const userGroup = user.groups.find(g => g.groupId._id.toString() === group._id.toString());
       return {
-        ...group,
-        userRole: member ? member.role : 'MEMBER'
+        id: group._id,
+        name: group.name,
+        groupCode: group.groupCode,
+        groupId: group.groupId,
+        qrCode: group.qrCode,
+        village: group.village,
+        block: group.block,
+        district: group.district,
+        createdBy: group.createdBy,
+        members: group.members,
+        totalMembers: group.totalMembers,
+        researchConsent: group.researchConsent,
+        cashInHand: group.cashInHand,
+        totalSavings: group.totalSavings,
+        userRole: userGroup?.role,
       };
     });
-    
-    res.status(200).json({
+
+    res.json({
       success: true,
-      groups: groupsWithRole
+      groups: groupsWithRole,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error fetching groups', error: error.message });
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching groups',
+      error: error.message,
+    });
+  }
+};
+
+const getGroupDetails = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+
+    const group = await Group.findById(groupId);
+
+    if (!group) {
+      return res.status(404).json({
+        success: false,
+        message: 'Group not found',
+      });
+    }
+
+    res.json({
+      success: true,
+      group: {
+        id: group._id,
+        name: group.name,
+        groupCode: group.groupCode,
+        groupId: group.groupId,
+        qrCode: group.qrCode,
+        village: group.village,
+        block: group.block,
+        district: group.district,
+        createdBy: group.createdBy,
+        members: group.members,
+        totalMembers: group.totalMembers,
+        researchConsent: group.researchConsent,
+        cashInHand: group.cashInHand,
+        totalSavings: group.totalSavings,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching group details',
+      error: error.message,
+    });
   }
 };
 
 module.exports = {
   createGroup,
   joinGroup,
-  getGroup,
-  getUserGroups
+  getUserGroups,
+  getGroupDetails,
 };
