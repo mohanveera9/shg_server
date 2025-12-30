@@ -14,6 +14,15 @@ const createGroup = async (req, res) => {
       });
     }
 
+    // Check if user already has a group
+    const user = await User.findById(userId);
+    if (user && user.groups && user.groups.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'You can only be a member of one group. Please leave your current group first.',
+      });
+    }
+
     const groupCode = generateGroupCode();
     const groupId = generateGroupId();
 
@@ -194,6 +203,15 @@ const joinGroup = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Group code is required',
+      });
+    }
+
+    // Check if user already has a group
+    const user = await User.findById(userId);
+    if (user && user.groups && user.groups.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'You can only be a member of one group. Please leave your current group first.',
       });
     }
 
